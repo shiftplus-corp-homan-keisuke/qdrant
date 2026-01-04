@@ -1,26 +1,23 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import OpenAI from 'openai';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
 @Injectable()
 export class EmbeddingService {
-  private openai: OpenAI;
+  private genAI: GoogleGenerativeAI;
   private readonly logger = new Logger(EmbeddingService.name);
-  private readonly model = 'text-embedding-3-small';
+  private readonly model = 'text-embedding-004';
 
   constructor(private configService: ConfigService) {
-    const apiKey = this.configService.get<string>('OPENAI_API_KEY');
-    this.openai = new OpenAI({ apiKey });
+    const apiKey = this.configService.get<string>('GEMINI_API_KEY') || '';
+    this.genAI = new GoogleGenerativeAI(apiKey);
   }
 
   async generateEmbedding(text: string): Promise<number[]> {
     try {
-      const response = await this.openai.embeddings.create({
-        model: this.model,
-        input: text,
-      });
-
-      return response.data[0].embedding;
+      const model = this.genAI.getGenerativeModel({ model: this.model });
+      const result = await model.embedContent(text);
+      return result.embedding.values;
     } catch (error) {
       this.logger.error(`Failed to generate embedding: ${error.message}`);
       throw error;
@@ -29,12 +26,17 @@ export class EmbeddingService {
 
   async generateEmbeddings(texts: string[]): Promise<number[][]> {
     try {
-      const response = await this.openai.embeddings.create({
-        model: this.model,
-        input: texts,
+      // Gemini APIの制約により、現在のSDKバージョンではバッチ処理用メソッドがない場合があるため、
+      // 並列処理で対応します（レートリミットに注意が必要ですが、まずは単純なループで実装）
+      // TODO: batchEmbedContentsが利用可能か確認し、最適化する
+      const model = this.genAI.getGenerativeModel({ model: this.model });
+      
+      const promises = texts.map(async (text) => {
+        const result = await model.embedContent(text);
+        return result.embedding.values;
       });
 
-      return response.data.map((item) => item.embedding);
+      return await Promise.all(promises);
     } catch (error) {
       this.logger.error(`Failed to generate embeddings: ${error.message}`);
       throw error;

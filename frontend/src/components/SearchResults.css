@@ -168,7 +168,7 @@
   font-size: 0.9rem;
   line-height: 1.6;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 30;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

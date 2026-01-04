@@ -70,3 +70,22 @@ export async function deleteDocument(id: string): Promise<void> {
     throw new Error('ドキュメントの削除に失敗しました');
   }
 }
+
+// ファイルアップロードAPI
+export async function uploadFile(file: File): Promise<{ message: string; document: Document }> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await fetch(`${API_BASE_URL}/documents/upload`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || 'ファイルのアップロードに失敗しました');
+  }
+
+  return response.json();
+}
+
